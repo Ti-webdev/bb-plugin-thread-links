@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-thread-links",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "author": "Ti-webdev",
@@ -11,6 +11,7 @@
   "keywords": [
     "bb-plugin",
     "forks",
+    "side-chat",
     "mentions",
     "backlinks",
     "navigation"
@@ -18,7 +19,7 @@
   "scripts": {
     "build": "bb plugin build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test thread-links.test.mjs"
+    "test": "node --test thread-links.test.mjs side-chats.test.mjs"
   },
   "engines": {
     "bb": ">=0.52",
@@ -26,7 +27,7 @@
   },
   "bb": {
     "name": "Thread Links",
-    "description": "Trace a fork back to its source, explore its branches and jump to messages that mention your thread.",
+    "description": "Follow forks and mentions, reopen side chats and manage their archive from Thread Context.",
     "branding": {
       "icon": "Link"
     },
@@ -38,6 +39,7 @@
     "secondaryCategories": ["thread-content"],
     "screenshots": [
       "./screenshots/thread-context.png",
+      "./screenshots/archived-side-chat.png",
       "./screenshots/compact-links.png"
     ]
   },

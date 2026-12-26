@@ -15,7 +15,8 @@ import {
   experimental_useThreadTitleDisplayText as useTitle,
   useBbNavigate,
 } from "@get-bb/plugin-sdk/app";
-import { rpcContract as contract, type ThreadLink } from "./contract.ts";
+import { rpcContract as contract, type SideChat, type ThreadLink } from "./contract.ts";
+import { SideChatList, SideChatPanel, SIDE_CHAT_TAB } from "./side-chats.tsx";
 
 const TITLE = "Related threads";
 
@@ -32,6 +33,8 @@ function useForkSource(threadId: string) {
 }
 
 interface Links {
+  threadId: string;
+  chats: SideChat[];
   sections: { label: string; icon: string; rows: ThreadLink[] }[];
   count: number | undefined;
   errors: { refetch(): Promise<void> }[];
@@ -43,6 +46,7 @@ function useLinks(threadId: string): Links {
   const source = useForkSource(threadId);
   const input = { threadId };
   const forks = useQuery({ contract, method: "forks", input });
+  const sideChats = useQuery({ contract, method: "sideChats", input });
   const incoming = useQuery({ contract, method: "incoming", input });
   const outgoing = useQuery({ contract, method: "outgoing", input });
   const sections = [
@@ -51,13 +55,14 @@ function useLinks(threadId: string): Links {
     { label: "Mentioned in", icon: "ArrowLeft", rows: incoming.data?.links ?? [] },
     { label: "Mentions", icon: "ArrowUpRight", rows: outgoing.data ?? [] },
   ];
-  const count = sections.reduce((total, { rows }) => total + rows.length, 0);
-  const queries = [forks, incoming, outgoing];
+  const chats = sideChats.data ?? [];
+  const count = sections.reduce((total, { rows }) => total + rows.length, chats.length);
+  const queries = [forks, incoming, outgoing, sideChats];
   const errors = queries.filter((query) => query.error);
   const hasMore = incoming.data?.hasMore ?? false;
   const isPartial = hasMore || errors.length > 0;
   return {
-    sections, errors, hasMore,
+    threadId, chats, sections, errors, hasMore,
     count: isPartial || queries.some((query) => query.isLoading) ? undefined : count,
     visible: count > 0 || isPartial,
   };
@@ -85,9 +90,10 @@ function LinkRow({ link, icon }: { link: ThreadLink; icon: string }) {
   );
 }
 
-function LinkGroups({ sections, errors, hasMore }: Links) {
+function LinkGroups({ threadId, chats, sections, errors, hasMore }: Links) {
   return (
     <div className="space-y-2">
+      {chats.length > 0 && <SideChatList threadId={threadId} chats={chats} />}
       {sections.map(({ label, icon, rows }) => rows.length > 0 && (
         <div key={label}>
           <h4 className="px-2 pb-0.5 text-xs font-medium text-muted-foreground">{label}</h4>
@@ -147,6 +153,13 @@ function Details({ threadId, isExpanded, onToggle, collapseRef }: ExperimentalTh
 }
 
 export default definePluginApp((app) => {
+  app.slots.experimental_tab({
+    ...SIDE_CHAT_TAB,
+    title: "Side chat history",
+    icon: "SideChat",
+    layout: "flush",
+    component: SideChatPanel,
+  });
   app.slots.experimental_threadContextItem({
     id: "thread-links",
     title: TITLE,
